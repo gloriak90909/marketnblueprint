@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anewgo mini hackathon, December 2026</title>
+<meta name="description" content="Tell a story with the public real estate data from the Wake County website. The goal, the data, and the rubrics for the anewgo.com mini hackathon, December 2026.">
+<link rel="preload" href="assets/inter.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Anewgo world, from the Weatherbee design system. Inter: SIL OFL 1.1 (assets/inter-OFL.txt). */
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("assets/inter.woff2") format("woff2");
+}
+:root {
+  color-scheme: light;
+  --ink: #202321;
+  --muted: #59615f;
+  --soft: #717876;
+  --line: #dce0dc;
+  --line-strong: #cdd2cd;
+  --line-firm: #b9c0ba;
+  --paper: #fff;
+  --ground: #f6f7f5;
+  --panel-2: #fafbf9;
+  --hover: #f4f5f2;
+  --yellow: #ffd600;
+  --yellow-hover: #e6b800;
+  --yellow-bg: #fff9d9;
+  --warn: #8b3d18;
+  --warn-bg: #fdf3ec;
+  --warn-line: #ecc9b4;
+  --dot-warn: #c86a2c;
+  --blue: #2e57bf;
+  --info: #2f4f7f;
+  --info-bg: #eef3fa;
+  --info-line: #c9d6ea;
+  --tag-ink: #3e4a44;
+  --font: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html { scrollbar-color: #c3c9c3 transparent; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 15px/1.45 var(--font);
+  font-feature-settings: "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--yellow-bg); color: var(--ink); }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; border-radius: 4px; }
+a { color: var(--blue); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+code {
+  font: 12.5px/1.4 var(--mono);
+  background: #eef1ec;
+  color: var(--tag-ink);
+  padding: 2px 6px;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+.skip { position: absolute; left: 12px; top: -48px; background: var(--paper); padding: 8px 12px; border-radius: 7px; z-index: 30; }
+.skip:focus { top: 8px; }
+
+/* App bar */
+.appbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+.appbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 60px;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 8px clamp(20px, 2.6vw, 44px);
+}
+.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; }
+.brand img { width: 84px; height: auto; display: block; }
+.brand span {
+  padding-left: 10px;
+  border-left: 1px solid var(--line-firm);
+  font-weight: 650;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 7px 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 630 13px/1 var(--font);
+  text-decoration: none;
+  transition: background-color .15s, border-color .15s;
+}
+.btn:hover { background: var(--hover); border-color: var(--line-firm); }
+.btn.primary { background: var(--yellow); border-color: var(--yellow); color: #252617; }
+.btn.primary:hover { background: var(--yellow-hover); border-color: var(--yellow-hover); }
+.btn.ghost { border-color: transparent; color: var(--muted); padding-inline: 8px; }
+.btn.ghost:hover { background: var(--hover); color: var(--ink); }
+.btn svg { width: 16px; height: 16px; flex: none; }
+
+/* Page */
+main {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: clamp(32px, 6vw, 72px) clamp(20px, 2.6vw, 44px) 56px;
+}
+.head { max-width: 70ch; margin-bottom: 40px; }
+h1 {
+  margin: 0 0 14px;
+  font-size: clamp(30px, 4.2vw, 44px);
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.lead { margin: 0 0 24px; font-size: 17px; line-height: 1.5; color: var(--muted); max-width: 62ch; }
+.lead strong { color: var(--ink); font-weight: 600; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+.stack { display: grid; gap: 24px; }
+
+.panel { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; }
+.panel-head { padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.panel-head h2 { margin: 0; font-size: 20px; font-weight: 650; line-height: 1.16; letter-spacing: -0.03em; }
+.panel-head p { margin: 6px 0 0; color: var(--muted); font-size: 13.5px; }
+.panel-body { padding: 18px; }
+.panel-body p { margin: 0 0 12px; max-width: 68ch; }
+.panel-body p:last-child { margin-bottom: 0; }
+.panel-foot { padding: 12px 18px; background: var(--panel-2); border-top: 1px solid var(--line); border-radius: 0 0 14px 14px; color: var(--muted); font-size: 13.5px; }
+
+/* Pipeline diagram */
+.flow { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; position: relative; }
+.flow li { position: relative; padding: 0 14px 0 0; }
+.flow li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 15px;
+  left: 38px;
+  right: 6px;
+  height: 1px;
+  background: var(--line-firm);
+}
+.flow li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 11px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  border-top: 1px solid var(--line-firm);
+  border-right: 1px solid var(--line-firm);
+  transform: rotate(45deg);
+}
+.step-dot {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  font: 650 13px/1 var(--font);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 12px;
+}
+.flow li:last-child .step-dot { background: var(--ink); color: var(--paper); }
+.flow h3 { margin: 0 0 4px; font-size: 16px; font-weight: 640; letter-spacing: -0.02em; line-height: 1.2; }
+.flow p { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.4; }
+.ai-text { flex: 1 1 24ch; }
+.ai-band {
+  margin-top: 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--info-bg);
+  border: 1px solid var(--info-line);
+  color: var(--info);
+  font-size: 13.5px;
+}
+
+/* AI tag */
+.ai-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--paper);
+  border: 1px solid var(--info-line);
+  color: var(--info);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.ai-tag svg { width: 14px; height: 14px; }
+
+/* Rubric rows */
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; padding: 13px 18px; border-top: 1px solid var(--line); }
+.rows li:first-child { border-top: 0; }
+.rows .n {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--panel-2);
+  border: 1px solid var(--line-strong);
+  font: 650 12px/1 var(--font);
+  font-variant-numeric: tabular-nums;
+  color: var(--tag-ink);
+  margin-top: 1px;
+}
+.rows strong { display: block; font-size: 15px; font-weight: 640; letter-spacing: -0.015em; margin-bottom: 2px; }
+.rows span.t { color: var(--muted); font-size: 14px; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.tag { padding: 3px 9px; border-radius: 6px; background: #eef1ec; color: var(--tag-ink); font-size: 12px; font-weight: 600; }
+
+/* Facts */
+.facts { margin: 0; }
+.facts div { padding: 11px 0; border-top: 1px solid var(--line); }
+.facts div:first-child { border-top: 0; padding-top: 0; }
+.facts div:last-child { padding-bottom: 0; }
+.facts dt { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 3px; }
+.facts dd { margin: 0; font-size: 14px; font-weight: 560; }
+
+/* Pills */
+.pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 9px 5px 8px;
+  border-radius: 20px;
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-line);
+  color: var(--warn);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--dot-warn); }
+.note { margin: 12px 0 0; font-size: 13.5px; color: var(--muted); }
+
+footer { max-width: 1040px; margin: 0 auto; padding: 0 clamp(20px, 2.6vw, 44px) 40px; }
+.foot {
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+footer strong { color: var(--ink); font-weight: 640; }
+
+@media (max-width: 900px) {
+  .grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .flow { grid-template-columns: 1fr; gap: 18px; }
+  .flow li { display: grid; grid-template-columns: 30px minmax(0, 1fr); column-gap: 12px; padding: 0; }
+  .flow li .step-dot { margin: 0; grid-row: span 2; }
+  .flow li:not(:last-child)::after { top: 34px; bottom: -14px; left: 15px; right: auto; width: 1px; height: auto; }
+  .flow li:not(:last-child)::before { display: none; }
+  .btn.ghost span { display: none; }
+  .panel-body, .panel-head, .panel-foot { padding-inline: 14px; }
+  .rows li { padding-inline: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="appbar">
+  <div class="appbar-row">
+    <a class="brand" href="https://anewgo.com" aria-label="Anewgo">
+      <img src="assets/anewgo-logo.png" alt="Anewgo" width="84" height="21">
+      <span>Mini hackathon</span>
+    </a>
+    <a class="btn ghost" href="https://github.com/lionkeng/mini-hackathon-dec2026">
+      <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.83-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+      <span>View on GitHub</span>
+    </a>
+  </div>
+</header>
+
+<main id="main">
+  <section class="head">
+    <h1>Tell a story with Wake County real estate data</h1>
+    <p class="lead">Welcome to the <strong>anewgo.com mini hackathon for December 2026</strong>! Your goal: tell a story with the public real estate data from the Wake County website.</p>
+    <div class="actions">
+      <a class="btn primary" href="https://github.com/lionkeng/mini-hackathon-dec2026/fork">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="4" cy="3" r="1.6"/><circle cx="12" cy="3" r="1.6"/><circle cx="8" cy="13" r="1.6"/><path d="M4 4.6v1.2c0 1.2.9 2 2 2h4c1.1 0 2-.8 2-2V4.6M8 7.8v3.6"/></svg>
+        Fork the repo
+      </a>
+      <a class="btn" href="#rubrics">Read the rubrics</a>
+    </div>
+  </section>
+
+  <div class="grid">
+    <div class="stack">
+      <section class="panel" aria-labelledby="pipeline-title">
+        <div class="panel-head">
+          <h2 id="pipeline-title">Prepare the data</h2>
+          <p>Do these steps to get from the raw data to your story.</p>
+        </div>
+        <div class="panel-body">
+          <ol class="flow">
+            <li>
+              <span class="step-dot">1</span>
+              <h3>Extract</h3>
+              <p>Extract the data from its raw form.</p>
+            </li>
+            <li>
+              <span class="step-dot">2</span>
+              <h3>Transform</h3>
+              <p>Transform the data into a format that supports your story. You can add other data if it helps.</p>
+            </li>
+            <li>
+              <span class="step-dot">3</span>
+              <h3>Load</h3>
+              <p>Load the data into your app.</p>
+            </li>
+            <li>
+              <span class="step-dot">4</span>
+              <h3>Tell the story</h3>
+              <p>Build a functional web application that tells your data story.</p>
+            </li>
+          </ol>
+          <div class="ai-band">
+            <span class="ai-tag">
+              <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5l1.3 3.6c.15.4.45.7.85.85L13.8 7.3l-3.65 1.35c-.4.15-.7.45-.85.85L8 13.1 6.7 9.5c-.15-.4-.45-.7-.85-.85L2.2 7.3l3.65-1.35c.4-.15.7-.45.85-.85L8 1.5Z"/></svg>
+              AI
+            </span>
+            <span class="ai-text">Use AI in at least one of these parts: the data pipeline, the backend, or the web application.</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="rubrics" aria-labelledby="rubrics-title">
+        <div class="panel-head">
+          <h2 id="rubrics-title">Rubrics</h2>
+        </div>
+        <ol class="rows">
+          <li>
+            <span class="n" aria-hidden="true">1</span>
+            <div><strong>Use AI</strong><span class="t">Your story should use AI in at least one of these parts: the data pipeline, the backend, or the web application.</span></div>
+          </li>
+          <li>
+            <span class="n" aria-hidden="true">2</span>
+            <div><strong>Use tokens carefully</strong><span class="t">You get a token budget. Divide it between development and the demonstration of the AI features in your app. Show that you use the tokens in a clever way.</span></div>
+          </li>
+          <li>
+            <span class="n" aria-hidden="true">3</span>
+            <div><strong>Evaluate your agent</strong><span class="t">If you build an AI agent, show the eval harness for it.</span></div>
+          </li>
+          <li>
+            <span class="n" aria-hidden="true">4</span>
+            <div><strong>Add other data (optional)</strong><span class="t">You can add other data to tell a better story, for example demographic data or geospatial data.</span></div>
+          </li>
+          <li>
+            <span class="n" aria-hidden="true">5</span>
+            <div>
+              <strong>Assessment</strong><span class="t">We assess your project on these criteria:</span>
+              <div class="tags">
+                <span class="tag">Originality</span>
+                <span class="tag">Creativity</span>
+                <span class="tag">System design</span>
+                <span class="tag">How well your team works together</span>
+              </div>
+            </div>
+          </li>
+        </ol>
+      </section>
+    </div>
+
+    <aside class="stack">
+      <section class="panel" aria-labelledby="data-title">
+        <div class="panel-head">
+          <h2 id="data-title">The data</h2>
+        </div>
+        <div class="panel-body">
+          <dl class="facts">
+            <div><dt>Source</dt><dd>Public real estate data from the Wake County website</dd></div>
+            <div><dt>Copy in this repo</dt><dd><code>./data/RealEstData12072026.xlsx</code></dd></div>
+            <div><dt>Format</dt><dd>One large Excel file (<code>.xlsx</code>)</dd></div>
+          </dl>
+        </div>
+        <div class="panel-foot">
+          <div class="pills" aria-label="Expected data problems">
+            <span class="pill">Inaccurate data</span>
+            <span class="pill">Missing data</span>
+          </div>
+          <p class="note">The data comes from the real world. Thus, some of it can be inaccurate or missing.</p>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="start-title">
+        <div class="panel-head">
+          <h2 id="start-title">Build your app</h2>
+        </div>
+        <ol class="rows">
+          <li><span class="n" aria-hidden="true">1</span><span class="t">Fork this repo.</span></li>
+          <li><span class="n" aria-hidden="true">2</span><span class="t">Build a functional web application that tells your data story.</span></li>
+        </ol>
+      </section>
+    </aside>
+  </div>
+</main>
+
+<footer>
+  <div class="foot">
+  <span><strong>Good luck!</strong> anewgo.com mini hackathon, December 2026.</span>
+  <a href="https://github.com/lionkeng/mini-hackathon-dec2026">github.com/lionkeng/mini-hackathon-dec2026</a>
+  </div>
+</footer>
+</body>
+</html>

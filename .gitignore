@@ -1,0 +1,4 @@
+.claude/
+.agents/
+.env
+skills-lock.json
