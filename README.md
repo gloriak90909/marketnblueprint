@@ -6,7 +6,7 @@ Welcome to the anewgo.com mini hackathon for December 2026!
 
 **Goal:** Tell a story with the public real estate data from the Wake County website.
 
-A copy of the data is in the `./data` directory. It is one large Excel file (`.xlsx`).
+A copy of the data is available [here](https://storage.googleapis.com/anewgo-bacon/bacon/test/real-estate-data/RealEstData12072026.xlsx). It is one large Excel file (`.xlsx`).
 
 ## Prepare the data
 
