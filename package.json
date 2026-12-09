@@ -11,7 +11,11 @@
     "typecheck": "tsc --noEmit",
     "seed": "tsx --env-file=.env.local scripts/seed.ts",
     "test": "tsx --test tests/*.test.ts",
-    "test:db": "tsx --env-file=.env.local --test tests/db/*.test.ts"
+    "test:db": "tsx --env-file=.env.local --test tests/db/*.test.ts",
+    "eval:backtest": "tsx scripts/backtest.ts --md eval/backtest.md",
+    "eval:search": "tsx scripts/score-search.ts --offline --md eval/search-offline.md",
+    "eval:search:live": "tsx --env-file=.env.local scripts/evaluate.ts eval/search-cases.json --live",
+    "eval:review:live": "tsx --env-file=.env.local scripts/eval-review.ts --live"
   },
   "dependencies": {
     "next": "^16.5.1",

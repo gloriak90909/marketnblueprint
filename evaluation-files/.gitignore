@@ -1,0 +1,7 @@
+node_modules
+.next
+.env*.local
+static/dist
+tsconfig.tsbuildinfo
+predictions.json
+eval-usage.json

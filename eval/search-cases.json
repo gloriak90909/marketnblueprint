@@ -1,0 +1,496 @@
+{
+ "about": "AI search test set: prompt + prior filters (URL form) -> expected filter state. Scored by scripts/score-search.ts. Prices: around = +/-5%, under X = X-1, over X = X+1. builtMin 2024 is the default; null = any year.",
+ "cases": [
+  {
+   "id": "s01",
+   "prompt": "Show me two-story homes around $500K",
+   "prior": null,
+   "expected": {
+    "builtMin": 2024,
+    "stories": 2,
+    "priceMin": 475000,
+    "priceMax": 525000
+   },
+   "expectUnsupported": false,
+   "tag": "demo"
+  },
+  {
+   "id": "s02",
+   "prompt": "Compare Apex and Knightdale",
+   "prior": "stories=2&priceMin=475000&priceMax=525000&priceLabel=around+%24500K&built=2024",
+   "expected": {
+    "builtMin": 2024,
+    "stories": 2,
+    "priceMin": 475000,
+    "priceMax": 525000,
+    "cities": [
+     "Apex",
+     "Knightdale"
+    ]
+   },
+   "expectUnsupported": false,
+   "tag": "demo"
+  },
+  {
+   "id": "s03",
+   "prompt": "Only in Apex",
+   "prior": "city=Apex&city=Knightdale&stories=2&priceMin=475000&priceMax=525000&priceLabel=around+%24500K&built=2024",
+   "expected": {
+    "builtMin": 2024,
+    "stories": 2,
+    "priceMin": 475000,
+    "priceMax": 525000,
+    "cities": [
+     "Apex"
+    ]
+   },
+   "expectUnsupported": false,
+   "tag": "demo"
+  },
+  {
+   "id": "s04",
+   "prompt": "Of those, just townhouses",
+   "prior": "city=Apex&stories=2&priceMin=475000&priceMax=525000&priceLabel=around+%24500K&built=2024",
+   "expected": {
+    "builtMin": 2024,
+    "stories": 2,
+    "priceMin": 475000,
+    "priceMax": 525000,
+    "cities": [
+     "Apex"
+    ],
+    "styles": [
+     "Townhouse"
+    ]
+   },
+   "expectUnsupported": false,
+   "tag": "demo"
+  },
+  {
+   "id": "s05",
+   "prompt": "Homes under $400K in Raleigh",
+   "prior": null,
+   "expected": {
+    "builtMin": 2024,
+    "cities": [
+     "Raleigh"
+    ],
+    "priceMax": 399999
+   },
+   "expectUnsupported": false,
+   "tag": "price"
+  },
+  {
+   "id": "s06",
+   "prompt": "Houses over $1 million in Cary",
+   "prior": null,
+   "expected": {
+    "builtMin": 2024,
+    "cities": [
+     "Cary"
+    ],
+    "priceMin": 1000001
+   },
+   "expectUnsupported": false,
+   "tag": "price"
+  },
+  {
+   "id": "s07",
+   "prompt": "Homes between $350K and $450K in Wake Forest",
+   "prior": null,
+   "expected": {
+    "builtMin": 2024,
+    "cities": [
+     "Wake Forest"
+    ],
+    "priceMin": 350000,
+    "priceMax": 450000
+   },
+   "expectUnsupported": false,
+   "tag": "price"
+  },
+  {
+   "id": "s08",
+   "prompt": "Homes that sold for exactly $500,000",
+   "prior": null,
+   "expected": {
+    "builtMin": 2024,
+    "priceMin": 500000,
+    "priceMax": 500000
+   },
+   "expectUnsupported": false,
+   "tag": "price"
+  },
+  {
+   "id": "s09",
+   "prompt": "$300k-$400k",
+   "prior": null,
+   "expected": {
+    "builtMin": 2024,
+    "priceMin": 300000,
+    "priceMax": 400000
+   },
+   "expectUnsupported": false,
+   "tag": "price"
+  },
+  {
+   "id": "s10",
+   "prompt": "Under $500K",
+   "prior": "stories=2&priceMin=475000&priceMax=525000&built=2024",
+   "expected": {
+    "builtMin": 2024,
+    "stories": 2,
+    "priceMax": 499999
+   },
+   "expectUnsupported": false,
+   "tag": "price"
+  },
+  {
+   "id": "s11",
+   "prompt": "Condos in Morrisville",
+   "prior": null,
+   "expected": {
+    "builtMin": 2024,
+    "cities": [
+     "Morrisville"
+    ],
+    "styles": [
+     "Condo"
+    ]
+   },
+   "expectUnsupported": false,
+   "tag": "style"
+  },
+  {
+   "id": "s12",
+   "prompt": "One-story homes in Fuquay-Varina",
+   "prior": null,
+   "expected": {
+    "builtMin": 2024,
+    "cities": [
+     "Fuquay Varina"
+    ],
+    "stories": 1
+   },
+   "expectUnsupported": false,
+   "tag": "spelling"
+  },
+  {
+   "id": "s13",
+   "prompt": "Homes with the Ranch design style in Garner",
+   "prior": null,
+   "expected": {
+    "builtMin": 2024,
+    "cities": [
+     "Garner"
+    ],
+    "styles": [
+     "Ranch"
+    ]
+   },
+   "expectUnsupported": false,
+   "tag": "style"
+  },
+  {
+   "id": "s14",
+   "prompt": "Detached single-family homes in Knightdale around $400K",
+   "prior": null,
+   "expected": {
+    "builtMin": 2024,
+    "cities": [
+     "Knightdale"
+    ],
+    "styles": [
+     "Conventional"
+    ],
+    "priceMin": 380000,
+    "priceMax": 420000
+   },
+   "expectUnsupported": false,
+   "tag": "synonym"
+  },
+  {
+   "id": "s15",
+   "prompt": "Two-story townhomes under $450K in Wendell",
+   "prior": null,
+   "expected": {
+    "builtMin": 2024,
+    "cities": [
+     "Wendell"
+    ],
+    "styles": [
+     "Townhouse"
+    ],
+    "stories": 2,
+    "priceMax": 449999
+   },
+   "expectUnsupported": false,
+   "tag": "combined"
+  },
+  {
+   "id": "s16",
+   "prompt": "Three-story homes in Raleigh",
+   "prior": null,
+   "expected": {
+    "builtMin": 2024,
+    "cities": [
+     "Raleigh"
+    ],
+    "stories": 3
+   },
+   "expectUnsupported": false,
+   "tag": "stories"
+  },
+  {
+   "id": "s17",
+   "prompt": "1.5-story homes",
+   "prior": null,
+   "expected": {
+    "builtMin": 2024,
+    "stories": 1.5
+   },
+   "expectUnsupported": false,
+   "tag": "stories"
+  },
+  {
+   "id": "s18",
+   "prompt": "At least 3,000 sq ft in Holly Springs",
+   "prior": null,
+   "expected": {
+    "builtMin": 2024,
+    "cities": [
+     "Holly Springs"
+    ],
+    "sqftMin": 3000
+   },
+   "expectUnsupported": false,
+   "tag": "size"
+  },
+  {
+   "id": "s19",
+   "prompt": "Between 2,000 and 2,500 square feet",
+   "prior": null,
+   "expected": {
+    "builtMin": 2024,
+    "sqftMin": 2000,
+    "sqftMax": 2500
+   },
+   "expectUnsupported": false,
+   "tag": "size"
+  },
+  {
+   "id": "s20",
+   "prompt": "3 or more bathrooms",
+   "prior": null,
+   "expected": {
+    "builtMin": 2024,
+    "bathsMin": 3
+   },
+   "expectUnsupported": false,
+   "tag": "baths"
+  },
+  {
+   "id": "s21",
+   "prompt": "Lots of at least half an acre",
+   "prior": null,
+   "expected": {
+    "builtMin": 2024,
+    "acresMin": 0.5
+   },
+   "expectUnsupported": false,
+   "tag": "lot"
+  },
+  {
+   "id": "s22",
+   "prompt": "Include older homes too",
+   "prior": null,
+   "expected": {
+    "builtMin": null
+   },
+   "expectUnsupported": false,
+   "tag": "year"
+  },
+  {
+   "id": "s23",
+   "prompt": "Homes of any age in Zebulon",
+   "prior": null,
+   "expected": {
+    "builtMin": null,
+    "cities": [
+     "Zebulon"
+    ]
+   },
+   "expectUnsupported": false,
+   "tag": "year"
+  },
+  {
+   "id": "s24",
+   "prompt": "Only new construction",
+   "prior": "city=Raleigh&built=any",
+   "expected": {
+    "builtMin": 2024,
+    "cities": [
+     "Raleigh"
+    ]
+   },
+   "expectUnsupported": false,
+   "tag": "year"
+  },
+  {
+   "id": "s25",
+   "prompt": "Sold in the first half of 2026",
+   "prior": null,
+   "expected": {
+    "builtMin": 2024,
+    "soldFrom": "2026-01-01",
+    "soldTo": "2026-06-30"
+   },
+   "expectUnsupported": false,
+   "tag": "dates"
+  },
+  {
+   "id": "s26",
+   "prompt": "Homes sold in March 2026 in Apex",
+   "prior": null,
+   "expected": {
+    "builtMin": 2024,
+    "cities": [
+     "Apex"
+    ],
+    "soldFrom": "2026-03-01",
+    "soldTo": "2026-03-31"
+   },
+   "expectUnsupported": false,
+   "tag": "dates"
+  },
+  {
+   "id": "s27",
+   "prompt": "Compare Cary and Holly Springs for homes around $700K",
+   "prior": null,
+   "expected": {
+    "builtMin": 2024,
+    "cities": [
+     "Cary",
+     "Holly Springs"
+    ],
+    "priceMin": 665000,
+    "priceMax": 735000
+   },
+   "expectUnsupported": false,
+   "tag": "compare"
+  },
+  {
+   "id": "s28",
+   "prompt": "Apex vs Cary townhouses",
+   "prior": null,
+   "expected": {
+    "builtMin": 2024,
+    "cities": [
+     "Apex",
+     "Cary"
+    ],
+    "styles": [
+     "Townhouse"
+    ]
+   },
+   "expectUnsupported": false,
+   "tag": "compare"
+  },
+  {
+   "id": "s29",
+   "prompt": "Add Rolesville to the comparison",
+   "prior": "city=Knightdale&built=2024",
+   "expected": {
+    "builtMin": 2024,
+    "cities": [
+     "Knightdale",
+     "Rolesville"
+    ]
+   },
+   "expectUnsupported": false,
+   "tag": "follow-up"
+  },
+  {
+   "id": "s30",
+   "prompt": "Show all cities again",
+   "prior": "city=Apex&stories=2&built=2024",
+   "expected": {
+    "builtMin": 2024,
+    "stories": 2
+   },
+   "expectUnsupported": false,
+   "tag": "follow-up"
+  },
+  {
+   "id": "s31",
+   "prompt": "Remove the price limit",
+   "prior": "stories=2&priceMin=475000&priceMax=525000&priceLabel=around+%24500K&built=2024",
+   "expected": {
+    "builtMin": 2024,
+    "stories": 2
+   },
+   "expectUnsupported": false,
+   "tag": "follow-up"
+  },
+  {
+   "id": "s32",
+   "prompt": "4-bedroom homes in Raleigh",
+   "prior": null,
+   "expected": {
+    "builtMin": 2024,
+    "cities": [
+     "Raleigh"
+    ]
+   },
+   "expectUnsupported": true,
+   "tag": "unsupported"
+  },
+  {
+   "id": "s33",
+   "prompt": "Homes near good schools in Cary",
+   "prior": null,
+   "expected": {
+    "builtMin": 2024,
+    "cities": [
+     "Cary"
+    ]
+   },
+   "expectUnsupported": true,
+   "tag": "unsupported"
+  },
+  {
+   "id": "s34",
+   "prompt": "What will prices be next year in Apex?",
+   "prior": null,
+   "expected": {
+    "builtMin": 2024,
+    "cities": [
+     "Apex"
+    ]
+   },
+   "expectUnsupported": true,
+   "tag": "unsupported"
+  },
+  {
+   "id": "s35",
+   "prompt": "Homes with a pool under $600K",
+   "prior": null,
+   "expected": {
+    "builtMin": 2024,
+    "priceMax": 599999
+   },
+   "expectUnsupported": true,
+   "tag": "unsupported"
+  },
+  {
+   "id": "s36",
+   "prompt": "Homes in Chapel Hill",
+   "prior": null,
+   "expected": {
+    "builtMin": 2024
+   },
+   "expectUnsupported": true,
+   "tag": "not in data"
+  }
+ ]
+}
