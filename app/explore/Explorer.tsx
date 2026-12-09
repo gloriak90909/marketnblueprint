@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { chips, removeChip, toSearch, DEFAULT_FILTERS, SALE_WINDOW, money, fmtNum, pct, storiesLabel, type Filters, type Chip } from "@/lib/filters";
 import BarList from "@/components/BarList";
+import { api } from "@/lib/api";
 import Histogram, { type Bin } from "@/components/Histogram";
 
 type Stats = { n: number; medPrice: number | null; p25: number | null; p75: number | null; medSqft: number | null; medAcres: number | null; nAcres: number; medPpsf: number | null };
@@ -33,15 +34,14 @@ export default function Explorer({ initial, initialQuestion, cities, styles, aiC
   // Keep the URL in sync so Back/Workspace can restore this exact view.
   useEffect(() => {
     const q = question ? `&q=${encodeURIComponent(question)}` : "";
-    window.history.replaceState(null, "", `/explore?${search}${q}`);
+    if (api().mode === "server") window.history.replaceState(null, "", `/explore?${search}${q}`);
   }, [search, question]);
 
   const load = useCallback(async () => {
     setLoading(true); setLoadErr(null);
     try {
-      const r = await fetch(`/api/explore?${search}`);
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.problems?.join("; ") ?? "Request failed");
+      const { ok, data: d } = await api().explore(search);
+      if (!ok) throw new Error(d.problems?.join("; ") ?? "Request failed");
       setData(d);
     } catch (e) { setLoadErr((e as Error).message); } finally { setLoading(false); }
   }, [search]);
@@ -53,7 +53,7 @@ export default function Explorer({ initial, initialQuestion, cities, styles, aiC
     if (drill?.city) p.set("drillCity", drill.city);
     if (drill && drill.style !== undefined) p.set("drillStyle", drill.style ?? "__none");
     let live = true;
-    fetch(`/api/records?${p}`).then((r) => r.json()).then((d) => { if (live && d.rows) setRecs(d); }).catch(() => {});
+    api().records(p.toString()).then((d) => { if (live && d.rows) setRecs(d); }).catch(() => {});
     return () => { live = false; };
   }, [search, page, sort, drill]);
 
@@ -64,8 +64,7 @@ export default function Explorer({ initial, initialQuestion, cities, styles, aiC
     if (!q) return;
     setAi({ busy: true });
     try {
-      const r = await fetch("/api/parse", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q, prior: search }) });
-      const d = await r.json();
+      const d = await api().parse(q, search);
       if (d.status === "ok") {
         apply(d.filters);
         setAi({ busy: false, kind: d.unsupported?.length ? "warn" : undefined, unsupported: d.unsupported, lastQ: q, msg: d.unsupported?.length ? `Not applied (the data can't filter on this): ${d.unsupported.join("; ")}.` : undefined });
@@ -99,7 +98,7 @@ export default function Explorer({ initial, initialQuestion, cities, styles, aiC
           <input aria-label="Question" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder='e.g. "Show me two-story homes around $500K", then "Only in Apex"' maxLength={300} />
           <button className="btn primary" disabled={ai.busy || !question.trim()}>{ai.busy ? "Reading…" : "Ask"}</button>
         </form>
-        {!aiConfigured && <div className="note warn small">AI search is not configured on this server (no OpenRouter key). Manual filters and chart clicks work normally.</div>}
+        {api().mode === "static" ? <div className="note info small">Preview build: questions are read by a simple offline pattern matcher, not the AI model. It handles the demo phrases (cities, styles, stories, price). Filters and charts work fully.</div> : !aiConfigured && <div className="note warn small">AI search is not configured on this server (no OpenRouter key). Manual filters and chart clicks work normally.</div>}
         {ai.msg && <div className={`note ${ai.kind ?? "info"} small`}>{ai.msg}</div>}
         <div className="chips" aria-label="Active filters">
           <span className="small muted">Filters:</span>
@@ -204,11 +203,11 @@ function Comparison({ data, onInspect }: { data: Cmp[]; onInspect: (d: Drill) =>
     <section className="card stack">
       <div>
         <h2>{data.length > 1 ? `${data[0].city} vs ${data[1].city}` : data[0].city}</h2>
-        <p className="small muted" style={{ margin: 0 }}>{sentence} <span className="badge" style={{ background: "#eee", color: "#444" }}>Calculated</span></p>
+        <p className="small muted" style={{ margin: 0 }}>{sentence} <span className="badge" style={{ background: "var(--sunk)", color: "var(--muted)" }}>Calculated</span></p>
       </div>
       <div className="cmp">
         {data.map((c) => (
-          <div key={c.city} className="card" style={{ background: "var(--bg)" }}>
+          <div key={c.city} className="card" style={{ background: "var(--sunk)" }}>
             <h3>{c.city}</h3>
             {c.n > 0 && c.n < SMALL && <div className="note warn small">Small sample ({c.n})</div>}
             <dl className="kv">

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { money, fmtNum, pct, storiesLabel } from "@/lib/filters";
 import type { Evaluation, Comp, Proposal } from "@/lib/builder";
 import Histogram from "@/components/Histogram";
+import { api } from "@/lib/api";
 
 type Form = { city: string; style: string; stories: string; baths: string; sqft: string; acres: string; target: string };
 const EXAMPLE: Form = { city: "Raleigh", style: "Conventional", stories: "2", baths: "3", sqft: "2500", acres: "0.15", target: "500000" };
@@ -31,9 +32,8 @@ export default function Workspace({ cities, styles, record, explorerTarget, back
   async function evaluate(f: Form = form) {
     setBusy(true); setErr(null); setReview(null);
     try {
-      const r = await fetch("/api/workspace", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(toBody(f)) });
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.problems?.join("; ") ?? "Evaluation failed");
+      const { ok, data: d } = await api().workspace(toBody(f));
+      if (!ok) throw new Error(d.problems?.join("; ") ?? "Evaluation failed");
       setResult(d); setStale(false); setPage(1);
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   }
@@ -41,8 +41,7 @@ export default function Workspace({ cities, styles, record, explorerTarget, back
   async function askReview() {
     setReviewBusy(true);
     try {
-      const r = await fetch("/api/review", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(toBody(form)) });
-      setReview(await r.json());
+      setReview(await api().review(toBody(form)));
     } catch { setReview({ status: "unavailable", message: "AI review is unavailable right now. The calculated summary is unaffected." }); }
     finally { setReviewBusy(false); }
   }
@@ -60,6 +59,7 @@ export default function Workspace({ cities, styles, record, explorerTarget, back
         {back && <Link className="btn" href={back}>← Back to Explorer (filters kept)</Link>}
       </div>
 
+      <div className="lead-grid ws">
       <section className="card stack">
         <div className="row" style={{ justifyContent: "space-between" }}>
           <h2 style={{ margin: 0 }}>Proposed home</h2>
@@ -84,8 +84,10 @@ export default function Workspace({ cities, styles, record, explorerTarget, back
           <div className="row"><button className="btn primary" disabled={busy}>{busy ? "Evaluating…" : "Evaluate my home"}</button>{err && <span className="note bad small">{err}</span>}</div>
         </form>
       </section>
+      <Verdict e={e} p={p} stale={stale} busy={busy} onDropLot={() => { const f = { ...form, acres: "" }; setForm(f); evaluate(f); }} onExample={() => { setForm(EXAMPLE); setTargetFromRecorded(false); evaluate(EXAMPLE); }} />
+      </div>
 
-      {stale && <div className="note warn">You changed the proposal. The results below are for the previous inputs — select “Evaluate my home” to update them.</div>}
+      {stale && <div className="note warn">You changed the proposal. The results are for the previous inputs — select “Evaluate my home” to update them.</div>}
 
       {e && p && (
         <div className={`stack ${stale ? "stale" : ""}`}>
@@ -95,22 +97,9 @@ export default function Workspace({ cities, styles, record, explorerTarget, back
             {e.soldRange && <span className="muted"> Matching sales occurred {e.soldRange.first} to {e.soldRange.last}.</span>}
           </section>
 
-          {e.n === 0 ? (
-            <section className="card stack">
-              <h2>No recorded matches</h2>
-              <p className="muted small" style={{ margin: 0 }}>No sale in the window fits every rule above.</p>
-              {p.acres !== null && <div><button className="btn" onClick={() => { const f = { ...form, acres: "" }; setForm(f); evaluate(f); }}>Remove the lot-size filter and re-run</button></div>}
-            </section>
-          ) : (
+          {e.n === 0 ? null : (
             <>
               {e.smallSample && <div className="note warn">Small sample: only {e.n} comparable sales. Treat these figures as rough and inspect each record; the AI review is not available below 10 matches.</div>}
-              <section className="tiles">
-                <div className="tile"><div className="lbl">Target vs median</div><div className="val">{signed(e.targetMinusMedian)}</div><div className="sub">Target {money(p.target, false)} · median {money(e.medianPrice, false)}</div></div>
-                <div className="tile"><div className="lbl">Sold below target</div><div className="val">{e.below} of {e.n}</div><div className="sub">{pct(e.below, e.n)} strictly below · {e.ties} exactly at target</div></div>
-                <div className="tile"><div className="lbl">Middle 50% of prices</div><div className="val" style={{ fontSize: "1.2rem" }}>{money(e.p25, false)} – {money(e.p75, false)}</div><div className="sub">{e.n} comparable sales</div></div>
-                <div className="tile"><div className="lbl">Median price / sq ft</div><div className="val">${e.medianPpsf!.toFixed(2)}</div><div className="sub">Your target: ${e.proposalPpsf.toFixed(2)}</div></div>
-              </section>
-
               <div className="grid2">
                 <section className="card">
                   <h2>Comparable sale prices</h2>
@@ -140,7 +129,7 @@ export default function Workspace({ cities, styles, record, explorerTarget, back
                   <div><h2 style={{ margin: 0 }}>AI Design Reviewer <span className="badge ai">AI</span></h2><p className="small muted" style={{ margin: 0 }}>Sends only the summary, your proposal, the matching rules and dates — no individual records.</p></div>
                   <button className="btn" disabled={reviewBusy || stale || e.n < 10 || !aiConfigured} onClick={askReview}>{reviewBusy ? "Reviewing…" : "Review my design"}</button>
                 </div>
-                {!aiConfigured && <div className="note warn small">AI review is not configured on this server. The calculated summary above is complete without it.</div>}
+                {!aiConfigured && <div className="note warn small">{api().mode === "static" ? "The AI Design Reviewer runs on the server and is off in this preview." : "AI review is not configured on this server."} The calculated summary above is complete without it.</div>}
                 {e.n < 10 && <div className="note warn small">AI review is suppressed below 10 comparable sales.</div>}
                 {review?.status === "ok" && (
                   <div className="stack" style={{ gap: 8 }}>
@@ -181,4 +170,35 @@ function signed(v: number | null) {
 }
 function signedN(v: number, d = 0, prefix = "") {
   return `${v > 0 ? "+" : v < 0 ? "−" : ""}${prefix}${fmtNum(Math.abs(v), d)}`;
+}
+
+function Verdict({ e, p, stale, busy, onDropLot, onExample }: { e?: Evaluation; p?: Proposal; stale: boolean; busy: boolean; onDropLot: () => void; onExample: () => void }) {
+  if (!e || !p) return (
+    <div className="keyfig" aria-live="polite">
+      <div className="kf-lbl">Your verdict appears here</div>
+      <p style={{ fontSize: "1.15rem", fontWeight: 600, margin: "10px 0 18px", maxWidth: "34ch" }}>Enter a plan and target price, or load the Raleigh example: a $500,000 two-story conventional home, 2,500 sq ft on 0.15 acres.</p>
+      <button className="btn primary" onClick={onExample} disabled={busy}>Load the Raleigh example</button>
+    </div>
+  );
+  if (e.n === 0) return (
+    <div className={`keyfig ${stale ? "stale" : ""}`} aria-live="polite">
+      <div className="kf-lbl">No recorded matches</div>
+      <p style={{ fontSize: "1.1rem", fontWeight: 600, margin: "10px 0 18px" }}>No new home in the sale window fits every rule below. Nothing is broadened automatically.</p>
+      {p.acres !== null && <button className="btn primary" onClick={onDropLot}>Remove the lot-size filter and re-run</button>}
+    </div>
+  );
+  const d = e.targetMinusMedian!;
+  return (
+    <div className={`keyfig ${stale ? "stale" : ""}`} aria-live="polite">
+      <div className="kf-lbl">Your {money(p.target, false)} target vs the median of {e.n} comparable sales</div>
+      <div className="kf-val">{signed(d)}</div>
+      <p style={{ margin: "-6px 0 14px", fontWeight: 600 }}>{d === 0 ? "Exactly at the median" : `${d > 0 ? "Above" : "Below"} the ${money(e.medianPrice, false)} median`}{e.smallSample ? " · small sample" : ""}</p>
+      <dl className="kf-list">
+        <dt>Sold below target</dt><dd>{e.below} of {e.n} <span className="muted">({pct(e.below, e.n)})</span></dd>
+        <dt>Exactly at target</dt><dd>{e.ties}</dd>
+        <dt>Middle 50% of prices</dt><dd>{money(e.p25, false)} – {money(e.p75, false)}</dd>
+        <dt>Price per sq ft</dt><dd>${e.proposalPpsf.toFixed(2)} <span className="muted">yours · ${e.medianPpsf!.toFixed(2)} median</span></dd>
+      </dl>
+    </div>
+  );
 }

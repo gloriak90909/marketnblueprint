@@ -6,8 +6,9 @@ export type BarItem = { key: string; label: string; value: number; valueLabel: s
 /** Ranked horizontal bars. Every row is labeled with its value, so color never carries meaning alone. */
 export default function BarList({ items, ariaLabel }: { items: BarItem[]; ariaLabel: string }) {
   const max = Math.max(1, ...items.map((i) => i.value));
+  const vw = Math.max(4, ...items.map((i) => i.valueLabel.length)) * 0.58; // one value column width for every row, so bars share an end
   return (
-    <div role="list" aria-label={ariaLabel}>
+    <div role="list" aria-label={ariaLabel} style={{ ["--vw" as string]: `${vw}em` }}>
       {items.map((i) => {
         const inner = (
           <>

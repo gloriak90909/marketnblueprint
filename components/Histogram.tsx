@@ -43,7 +43,7 @@ export default function Histogram({ bins, markers = [], height = 220, unit = "sa
             </g>
           );
         })}
-        <line x1={ml} x2={w - mr} y1={height - mb} y2={height - mb} stroke="#bdbdb8" />
+        <line x1={ml} x2={w - mr} y1={height - mb} y2={height - mb} stroke="var(--muted)" strokeOpacity={0.5} />
         {ticks.map((t) => <text key={t} x={x(t)} y={height - mb + 16} textAnchor="middle">{money(t)}</text>)}
         {markers.map((m, i) => (
           <g key={m.label}>
