@@ -2,7 +2,7 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { pool } from "../../lib/db";
-import { summary, cityComparison, records } from "../../lib/queries";
+import { summary, cityComparison, records, byMonth, priceBands, histogram } from "../../lib/queries";
 import { workspaceQuery, workspaceArgs, evaluate, reviewerInput, type Proposal, type Comp } from "../../lib/builder";
 import { DEFAULT_FILTERS, priceBounds } from "../../lib/filters";
 import { num } from "../../lib/db";
@@ -71,4 +71,18 @@ test("blank lot gives 95; 2,000 sq ft gives 9 with small-sample warning", async 
   assert.equal(rows.length, 9);
   assert.equal(evaluate(rows, small).smallSample, true);
   assert.equal(reviewerInput(rows, small), null);
+});
+
+test("overview figures match the in-browser engine", async () => {
+  const s = await summary({ builtMin: null });
+  assert.deepEqual([s.n, s.medPrice, s.p25, s.p75, s.medSqft, s.nNew], [17127, 465000, 350000, 652000, 2190, 5364]);
+  const m = await byMonth({ builtMin: null });
+  assert.deepEqual([m.length, m[0].month, m[0].n, m[0].medPrice], [12, "2025-12", 1720, 464500]);
+  assert.deepEqual((await priceBands({ builtMin: null })).map((b) => b.n), [2029, 4154, 3412, 2301, 2642, 1132, 1457]);
+  assert.deepEqual([(await summary({ builtMin: null, builtMax: 2023 })).n, (await summary({ builtMin: null, builtMax: 2023 })).medPrice], [11763, 485000]);
+});
+
+test("price histogram handles fractional bin widths", async () => {
+  const h = await histogram({ builtMin: null, cities: ["Cary"] });
+  assert.equal(h.bins.reduce((t, b) => t + b.n, 0) + h.clipped, 1838);
 });

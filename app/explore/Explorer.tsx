@@ -282,6 +282,8 @@ function ManualFilters({ filters, cities, styles, onApply }: { filters: Filters;
           {field("acresMin", "Min lot acres", "0.01")}{field("acresMax", "Max lot acres", "0.01")}
           <label className="f">Built in or after
             <input type="number" min={1700} max={2026} placeholder="Any year" value={d.builtMin ?? ""} onChange={(e) => setD({ ...d, builtMin: e.target.value === "" ? null : Number(e.target.value) })} /></label>
+          <label className="f">Built in or before
+            <input type="number" min={1700} max={2026} placeholder="Any year" value={d.builtMax ?? ""} onChange={(e) => setD({ ...d, builtMax: e.target.value === "" ? undefined : Number(e.target.value) })} /></label>
           <label className="f">Sold from<input type="date" min={SALE_WINDOW.from} max={SALE_WINDOW.to} value={d.soldFrom ?? SALE_WINDOW.from} onChange={(e) => setD({ ...d, soldFrom: e.target.value === SALE_WINDOW.from ? undefined : e.target.value })} /></label>
           <label className="f">Sold to<input type="date" min={SALE_WINDOW.from} max={SALE_WINDOW.to} value={d.soldTo ?? SALE_WINDOW.to} onChange={(e) => setD({ ...d, soldTo: e.target.value === SALE_WINDOW.to ? undefined : e.target.value })} /></label>
         </div>

@@ -129,6 +129,7 @@ export function normalize(out: ModelOut, prior: Filters, allowed: { cities: stri
   set("bathsMin", posOrNull(out.baths_min, "bathrooms")); set("bathsMax", posOrNull(out.baths_max, "bathrooms"));
   set("acresMin", posOrNull(out.acres_min, "lot size")); set("acresMax", posOrNull(out.acres_max, "lot size"));
   f.builtMin = out.built_min === null ? null : Number.isInteger(out.built_min) ? out.built_min : DEFAULT_BUILT_MIN;
+  if (prior.builtMax !== undefined && (f.builtMin === null || f.builtMin <= prior.builtMax)) f.builtMax = prior.builtMax;
   const date = (s: string | null) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : undefined);
   if (date(out.sold_from) && out.sold_from !== SALE_WINDOW.from) f.soldFrom = out.sold_from!;
   if (date(out.sold_to) && out.sold_to !== SALE_WINDOW.to) f.soldTo = out.sold_to!;

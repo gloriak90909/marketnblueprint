@@ -20,11 +20,21 @@ export type Filters = {
   acresMin?: number;
   acresMax?: number;
   builtMin?: number | null; // null = any construction year (chip cleared)
+  builtMax?: number; // latest construction year (e.g. 2023 = existing homes only)
   soldFrom?: string;
   soldTo?: string;
 };
 
 export const DEFAULT_FILTERS: Filters = { builtMin: DEFAULT_BUILT_MIN };
+
+/** Fixed price bands for the Overview, as inclusive [min, max] whole-dollar ranges (null max = no upper limit). */
+export const PRICE_BANDS: [number, number | null, string][] = [
+  [0, 299999, "Under $300K"], [300000, 399999, "$300K–$400K"], [400000, 499999, "$400K–$500K"], [500000, 599999, "$500K–$600K"],
+  [600000, 799999, "$600K–$800K"], [800000, 999999, "$800K–$1M"], [1000000, null, "$1M and up"],
+];
+export function bandCounts(prices: number[]) {
+  return PRICE_BANDS.map(([min, max, label]) => ({ min, max, label, n: prices.filter((p) => p >= min && (max === null || p <= max)).length }));
+}
 
 /** Translate a price phrase into inclusive integer bounds. */
 export function priceBounds(op: PriceOp, value: number, value2?: number): { priceMin?: number; priceMax?: number; priceLabel: string } {
@@ -84,6 +94,7 @@ export function chips(f: Filters): Chip[] {
   if (f.bathsMin !== undefined || f.bathsMax !== undefined) c.push({ key: "baths", label: `Baths ${rangeLabel(f.bathsMin, f.bathsMax)}`, removable: true });
   if (f.acresMin !== undefined || f.acresMax !== undefined) c.push({ key: "acres", label: `Lot ${rangeLabel(f.acresMin, f.acresMax)} ac`, removable: true });
   if (f.builtMin !== null && f.builtMin !== undefined) c.push({ key: "builtMin", label: `Built ${f.builtMin}+`, removable: true });
+  if (f.builtMax !== undefined) c.push({ key: "builtMax", label: `Built ${f.builtMax} or earlier`, removable: true });
   if (f.soldFrom || f.soldTo) c.push({ key: "sold", label: `Sold ${f.soldFrom ?? SALE_WINDOW.from} to ${f.soldTo ?? SALE_WINDOW.to}`, removable: true });
   return c;
 }
@@ -108,7 +119,7 @@ export function removeChip(f: Filters, key: Chip["key"]): Filters {
 }
 
 // ---------- URL encoding (shared state survives navigation) ----------
-const NUM_KEYS = ["priceMin", "priceMax", "stories", "sqftMin", "sqftMax", "bathsMin", "bathsMax", "acresMin", "acresMax"] as const;
+const NUM_KEYS = ["priceMin", "priceMax", "stories", "sqftMin", "sqftMax", "bathsMin", "bathsMax", "acresMin", "acresMax", "builtMax"] as const;
 
 export function toSearch(f: Filters): string {
   const p = new URLSearchParams();
@@ -158,6 +169,7 @@ export function validate(f: Filters, allowed: { cities: string[]; styles: string
     if (x !== undefined && y !== undefined && x > y) errs.push(`The ${name} minimum is above the maximum`);
     if ((x !== undefined && x < 0) || (y !== undefined && y < 0)) errs.push(`The ${name} cannot be negative`);
   }
+  if (f.builtMin !== null && f.builtMin !== undefined && f.builtMax !== undefined && f.builtMin > f.builtMax) errs.push("The construction year minimum is above the maximum");
   const from = f.soldFrom ?? SALE_WINDOW.from, to = f.soldTo ?? SALE_WINDOW.to;
   if (from < SALE_WINDOW.from || to > SALE_WINDOW.to) errs.push(`Sale dates must fall within ${SALE_WINDOW.from} to ${SALE_WINDOW.to}, the period this export covers`);
   if (from > to) errs.push("The sale start date is after the end date");

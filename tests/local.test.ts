@@ -50,3 +50,16 @@ test("records: paginated, newest first", async () => {
   assert.equal(r.total, 60);
   assert.ok(r.rows[0].sold >= r.rows[24].sold);
 });
+
+test("overview: county-wide figures, months, price ranges and scopes", async () => {
+  const all = (await api.explore(toSearch({ builtMin: null }))).data;
+  assert.deepEqual([all.summary.n, all.summary.medPrice, all.summary.p25, all.summary.p75, all.summary.medSqft, all.summary.nNew], [17127, 465000, 350000, 652000, 2190, 5364]);
+  assert.equal(all.byMonth.length, 12);
+  assert.deepEqual(all.byMonth[0], { month: "2025-12", n: 1720, medPrice: 464500, medPpsf: all.byMonth[0].medPpsf });
+  assert.deepEqual(all.bands.map((b: any) => b.n), [2029, 4154, 3412, 2301, 2642, 1132, 1457]);
+  assert.equal(all.bands.reduce((t: number, b: any) => t + b.n, 0), 17127);
+  const ex = (await api.explore(toSearch({ builtMin: null, builtMax: 2023 }))).data.summary;
+  assert.deepEqual([ex.n, ex.medPrice, ex.nNew], [11763, 485000, 0]);
+  const cary = (await api.explore(toSearch({ builtMin: null, cities: ["Cary"] }))).data.summary;
+  assert.deepEqual([cary.n, cary.medPrice], [1838, 585000]);
+});

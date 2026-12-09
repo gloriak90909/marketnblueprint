@@ -1,9 +1,9 @@
 /*
-VOICE: a newspaper graphics desk's audit of the $500K market, plain and exact.
-IDEA: a county assessor's sales ledger turned into a briefing: finding first, evidence under it.
-PICTURE: the key figure on a yellow slab beside the ranked city bars; every chart opens its records.
+VOICE: a newspaper graphics desk's market page for Wake County, plain and exact.
+IDEA: a county assessor's sales ledger turned into a dashboard: headline figures, then the evidence under them.
+PICTURE: a row of key figures with the median price on a yellow slab, the year by month, then every city in one table.
 COLOUR and TYPE: white and ink #101418, slate for structure, one warm yellow slab; Manrope 700 + Manrope.
-LAYOUT: finding and key figure in the first screen, charts below, records last; stacks to one column under 760px.
+LAYOUT: controls and key figures in the first screen, charts and tables below; stacks to one column under 760px.
 */
 :root {
   color-scheme: light dark;
@@ -132,3 +132,30 @@ details summary { cursor: pointer; }
 @media (prefers-reduced-motion: no-preference) { .barrow .bar { transition: width .35s ease-out; } }
 @media (max-width: 600px) { .nav .wrap { flex-wrap: nowrap; overflow-x: auto; gap: 16px; } .nav a.tab, .brand { flex: none; } .barrow { grid-template-columns: minmax(70px, 96px) minmax(0, 1fr) var(--vw, auto); gap: 8px; } .card { padding: 14px; } .wrap { padding-left: 14px; padding-right: 14px; } }
 @media (max-width: 640px) { h1 { font-size: 1.5rem; } .ask { flex-direction: column; } }
+
+/* Overview */
+.ov-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; padding-top: 12px; }
+.ov-head h1 { margin-bottom: .3rem; }
+.ov-tiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.tile.slab { background: var(--slab); border-color: var(--slab); color: var(--slab-ink); }
+.tile.slab .lbl, .tile.slab .sub { color: var(--slab-ink); }
+.tile .lbl { font-weight: 600; }
+.tile .val small { font-size: .55em; font-weight: 700; letter-spacing: 0; }
+.months-scroll { overflow-x: auto; }
+.months { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; min-width: 620px; height: 250px; border-bottom: 1px solid var(--line); }
+.months li { min-width: 0; }
+.months a { display: grid; grid-template-rows: minmax(0, 1fr) auto auto; justify-items: center; height: 100%; gap: 4px; padding: 4px 2px 8px; border-radius: 6px; color: inherit; text-decoration: none; box-sizing: border-box; }
+.months a:hover { background: var(--accent-soft); }
+.months a:focus-visible { outline: 2px solid var(--accent); }
+.months .mcol { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; width: 100%; height: 100%; min-height: 0; }
+.months .mn { font-size: .72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.months .mbar { width: 70%; max-width: 56px; background: var(--series-1); border-radius: 4px 4px 0 0; min-height: 2px; flex: none; }
+.months .ml { font-size: .8rem; font-weight: 600; white-space: nowrap; }
+.months .mp { font-size: .74rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sortbtn { all: unset; cursor: pointer; font-weight: 600; }
+.sortbtn:focus-visible { outline: 2px solid var(--accent); border-radius: 3px; }
+th[aria-sort="ascending"], th[aria-sort="descending"] { color: var(--fg); }
+.ov-cities td a { font-weight: 600; color: var(--fg); text-decoration: none; }
+.ov-cities td a:hover { text-decoration: underline; color: var(--link); }
+.ov-cities tbody tr:hover { background: var(--sunk); }
+.ov-cities tr.on { background: var(--warn-bg); }

@@ -1,7 +1,7 @@
 // In-browser implementation of the data API over sales.json, for the static preview.
 // Mirrors lib/queries.ts (SQL) and lib/builder.ts; tests/local.test.ts checks it against the same benchmarks.
 import type { Api } from "./api";
-import { fromSearch, validate, priceBounds, DEFAULT_FILTERS, SALE_WINDOW, type Filters, type PriceOp } from "./filters";
+import { fromSearch, validate, priceBounds, bandCounts, DEFAULT_FILTERS, DEFAULT_BUILT_MIN, SALE_WINDOW, type Filters, type PriceOp } from "./filters";
 import { evaluate, validateProposal, bounds, quantile, WORKSPACE_BUILT_MIN, type Comp, type Proposal } from "./builder";
 
 export type Sale = Omit<Comp, "id">;
@@ -21,7 +21,7 @@ export function filterRows(rows: Row[], f: Filters, extra?: { city?: string; sty
     (f.sqftMin === undefined || r.sqft >= f.sqftMin) && (f.sqftMax === undefined || r.sqft <= f.sqftMax) &&
     (f.bathsMin === undefined || (r.baths !== null && r.baths >= f.bathsMin)) && (f.bathsMax === undefined || (r.baths !== null && r.baths <= f.bathsMax)) &&
     (f.acresMin === undefined || (r.acres !== null && r.acres >= f.acresMin - EPS)) && (f.acresMax === undefined || (r.acres !== null && r.acres <= f.acresMax + EPS)) &&
-    (f.builtMin === null || f.builtMin === undefined || r.built >= f.builtMin));
+    (f.builtMin === null || f.builtMin === undefined || r.built >= f.builtMin) && (f.builtMax === undefined || r.built <= f.builtMax));
 }
 
 export function stats(rows: Row[]) {
@@ -29,8 +29,15 @@ export function stats(rows: Row[]) {
   return {
     n: rows.length, medPrice: quantile(prices, 0.5), p25: quantile(prices, 0.25), p75: quantile(prices, 0.75),
     medSqft: quantile(rows.map((r) => r.sqft), 0.5), medAcres: quantile(acres, 0.5), nAcres: acres.length,
-    medPpsf: quantile(rows.map((r) => r.price / r.sqft), 0.5),
+    medPpsf: quantile(rows.map((r) => r.price / r.sqft), 0.5), nNew: rows.filter((r) => r.built >= DEFAULT_BUILT_MIN).length,
   };
+}
+
+export function byMonth(rows: Row[]) {
+  const m = new Map<string, Row[]>();
+  for (const r of rows) { const k = r.sold.slice(0, 7); (m.get(k) ?? m.set(k, []).get(k)!).push(r); }
+  return [...m.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1))
+    .map(([month, rs]) => ({ month, n: rs.length, medPrice: quantile(rs.map((r) => r.price), 0.5), medPpsf: quantile(rs.map((r) => r.price / r.sqft), 0.5) }));
 }
 
 const cmpNullLast = (a: string | null, b: string | null) => (a === b ? 0 : a === null ? 1 : b === null ? -1 : a < b ? -1 : 1);
@@ -115,6 +122,7 @@ export function offlineParse(question: string, prior: Filters, allowed: { cities
   if (price) { const b = priceBounds(price.op, price.a, price.b); delete f.priceMin; delete f.priceMax; Object.assign(f, b); }
   if (/any (age|year)|older homes|include older|all ages/.test(q)) f.builtMin = null;
   else if (/new construction|newly built|new homes/.test(q)) f.builtMin = 2024;
+  if (f.builtMax !== undefined && f.builtMin !== null && f.builtMin !== undefined && f.builtMin > f.builtMax) delete f.builtMax;
   const unsupported = UNSUPPORTED.filter(([re]) => re.test(q)).map(([, s]) => s);
   const problems = validate(f, allowed);
   if (problems.length) return { status: "invalid", message: "That question produced filters the app can't apply. Your current results are unchanged.", problems };
@@ -136,7 +144,7 @@ export function localApi(sales: Sale[]): Api {
         byCity: groupBy(m, "city").map(([city, rs]) => ({ city, ...stats(rs) })),
         byStyle: groupBy(m, "style").map(([style, rs]) => ({ style, n: rs.length })),
         compare: (f.cities ?? []).map((c) => { const cr = m.filter((r) => r.city === c); return { city: c, ...stats(cr), styles: groupBy(cr, "style").map(([style, rs]) => ({ style, n: rs.length })) }; }),
-        histogram: histogram(m),
+        histogram: histogram(m), byMonth: byMonth(m), bands: bandCounts(m.map((r) => r.price)),
       } };
     },
     async records(params) {

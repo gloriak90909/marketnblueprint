@@ -1,5 +1,5 @@
 import { pool, num, SALES_TABLE } from "./db";
-import { Filters, SALE_WINDOW } from "./filters";
+import { Filters, SALE_WINDOW, DEFAULT_BUILT_MIN, bandCounts } from "./filters";
 
 export type SaleRecord = { id: number; city: string | null; zip: string | null; sold: string; price: number; sqft: number; built: number; acres: number | null; style: string | null; stories: number | null; baths: number | null };
 
@@ -23,6 +23,7 @@ export function where(f: Filters, extra?: { city?: string; style?: string | null
   if (f.acresMin !== undefined) c.push(`acres >= ${p(String(f.acresMin))}::numeric`);
   if (f.acresMax !== undefined) c.push(`acres <= ${p(String(f.acresMax))}::numeric`);
   if (f.builtMin !== null && f.builtMin !== undefined) c.push(`built >= ${p(f.builtMin)}`);
+  if (f.builtMax !== undefined) c.push(`built <= ${p(f.builtMax)}`);
   return { sql: c.join(" AND "), args: a };
 }
 
@@ -33,10 +34,11 @@ const STATS = `count(*)::int AS n,
   percentile_cont(0.5) WITHIN GROUP (ORDER BY sqft) AS med_sqft,
   percentile_cont(0.5) WITHIN GROUP (ORDER BY acres) AS med_acres,
   count(acres)::int AS n_acres,
-  percentile_cont(0.5) WITHIN GROUP (ORDER BY price::numeric / sqft) AS med_ppsf`;
+  percentile_cont(0.5) WITHIN GROUP (ORDER BY price::numeric / sqft) AS med_ppsf,
+  (count(*) FILTER (WHERE built >= ${DEFAULT_BUILT_MIN}))::int AS n_new`;
 
-export type Stats = { n: number; medPrice: number | null; p25: number | null; p75: number | null; medSqft: number | null; medAcres: number | null; nAcres: number; medPpsf: number | null };
-const toStats = (r: Record<string, unknown>): Stats => ({ n: Number(r.n), medPrice: num(r.med_price), p25: num(r.p25), p75: num(r.p75), medSqft: num(r.med_sqft), medAcres: num(r.med_acres), nAcres: Number(r.n_acres), medPpsf: num(r.med_ppsf) });
+export type Stats = { n: number; medPrice: number | null; p25: number | null; p75: number | null; medSqft: number | null; medAcres: number | null; nAcres: number; medPpsf: number | null; nNew: number };
+const toStats = (r: Record<string, unknown>): Stats => ({ n: Number(r.n), medPrice: num(r.med_price), p25: num(r.p25), p75: num(r.p75), medSqft: num(r.med_sqft), medAcres: num(r.med_acres), nAcres: Number(r.n_acres), medPpsf: num(r.med_ppsf), nNew: Number(r.n_new) });
 
 export async function allowedValues(): Promise<{ cities: string[]; styles: string[] }> {
   const db = pool();
@@ -79,15 +81,34 @@ export async function histogram(f: Filters, bins = 20) {
   if (lo === null || hi === null || p99 === null) return { bins: [], clipped: 0, clipAbove: null as number | null };
   const top = hi > p99 * 3 ? p99 * 3 : hi;
   const width = Math.max(1, (top - lo) / bins);
-  const r = await db.query(`SELECT LEAST(floor((price - ${"$" + (w.args.length + 1)}) / ${"$" + (w.args.length + 2)})::int, ${bins - 1}) b, count(*)::int n
-     FROM ${SALES_TABLE} WHERE ${w.sql} AND price <= ${"$" + (w.args.length + 3)} GROUP BY 1 ORDER BY 1`, [...w.args, lo, width, top]);
-  const clipped = Number((await db.query(`SELECT count(*)::int n FROM ${SALES_TABLE} WHERE ${w.sql} AND price > $${w.args.length + 1}`, [...w.args, top])).rows[0].n);
+  // Bin edges are fractional, so every parameter is cast to numeric (price is an integer column).
+  const n = w.args.length;
+  const r = await db.query(`SELECT LEAST(floor((price - $${n + 1}::numeric) / $${n + 2}::numeric)::int, ${bins - 1}) b, count(*)::int n
+     FROM ${SALES_TABLE} WHERE ${w.sql} AND price <= $${n + 3}::numeric GROUP BY 1 ORDER BY 1`, [...w.args, String(lo), String(width), String(top)]);
+  const clipped = Number((await db.query(`SELECT count(*)::int n FROM ${SALES_TABLE} WHERE ${w.sql} AND price > $${n + 1}::numeric`, [...w.args, String(top)])).rows[0].n);
   const counts = new Map(r.rows.map((x) => [Number(x.b), Number(x.n)]));
   return {
     bins: Array.from({ length: bins }, (_, i) => ({ from: lo + i * width, to: lo + (i + 1) * width, n: counts.get(i) ?? 0 })),
     clipped,
     clipAbove: clipped ? top : null,
   };
+}
+
+/** Sales, median price and median $/sq ft for each calendar month of the sale window. */
+export async function byMonth(f: Filters): Promise<{ month: string; n: number; medPrice: number | null; medPpsf: number | null }[]> {
+  const w = where(f);
+  const r = await pool().query(`SELECT to_char(sold, 'YYYY-MM') AS month, count(*)::int AS n,
+      percentile_cont(0.5) WITHIN GROUP (ORDER BY price) AS med_price,
+      percentile_cont(0.5) WITHIN GROUP (ORDER BY price::numeric / sqft) AS med_ppsf
+    FROM ${SALES_TABLE} WHERE ${w.sql} GROUP BY 1 ORDER BY 1`, w.args);
+  return r.rows.map((x) => ({ month: x.month, n: Number(x.n), medPrice: num(x.med_price), medPpsf: num(x.med_ppsf) }));
+}
+
+/** Sales in each fixed price band (PRICE_BANDS), including empty bands. */
+export async function priceBands(f: Filters): Promise<ReturnType<typeof bandCounts>> {
+  const w = where(f);
+  const r = await pool().query(`SELECT price FROM ${SALES_TABLE} WHERE ${w.sql}`, w.args);
+  return bandCounts(r.rows.map((x) => Number(x.price)));
 }
 
 export const SORTS = { sold_desc: "sold DESC, source_row", sold_asc: "sold ASC, source_row", price_desc: "price DESC, source_row", price_asc: "price ASC, source_row", sqft_desc: "sqft DESC, source_row" } as const;
