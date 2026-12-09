@@ -2,28 +2,77 @@
 
 A three-page Next.js + TypeScript + PostgreSQL app that helps a Wake County homebuilder explore recent home sales and evaluate a proposed design.
 
-- **Market Overview** (`/`): “What does $500K buy across Wake County?”, with a one-click example into Explorer.
+- **Market Overview** (`/`): a Wake County market dashboard. Key figures, sales and median price by month, a sortable city table, price ranges and home styles, with All / New / Existing and city controls. Every chart opens its sales in Explorer.
 - **Market Explorer** (`/explore`): question box, removable filter chips, two-city comparison, price histogram and paginated records.
 - **Builder Workspace** (`/workspace`): comparable-sales evaluation of a proposal, plus an optional AI Design Reviewer.
 
-## Start
+## Requirements
+
+- Node.js 22 or later (24 recommended by the brief) and npm
+- PostgreSQL 14 or later, only for the full app. The frontend preview needs no database.
 
 ```bash
-cp env.example .env.local     # then fill in DATABASE_URL (and OPENROUTER_API_KEY for AI features)
 npm install
-npm run seed                  # creates mb_wake_20261207 + mb_usage, imports data/sales.json, verifies, commits
-npm run build && npm start    # http://localhost:3000   (or: npm run dev)
 ```
+
+## Option 1: frontend only (no database, no keys)
+
+```bash
+npm run preview               # http://localhost:5173, rebuilds on save; reload the page to see changes
+```
+
+This runs the same pages entirely in the browser over `data/sales.json` (`static/main.tsx` + `lib/local.ts`). AI search falls back to a simple pattern reader and the AI reviewer shows "not available". `npm run build:static` writes a minified copy to `static/dist`, which any static host can serve.
+
+## Option 2: the full app (Next.js + PostgreSQL)
+
+1. Start PostgreSQL. With Docker:
+
+   ```bash
+   docker run -d --name mb-postgres -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:16
+   ```
+
+2. Create `.env.local` and set `DATABASE_URL`, for example `postgres://postgres:postgres@localhost:5432/postgres`. Add `OPENROUTER_API_KEY` only if you want the AI features.
+
+   ```bash
+   cp env.example .env.local
+   ```
+
+3. Load the data (creates `mb_wake_20261207` and `mb_usage`, imports `data/sales.json`, checks the benchmarks, then commits):
+
+   ```bash
+   npm run seed
+   ```
+
+4. Run it at http://localhost:3000:
+
+   ```bash
+   npm run dev
+   ```
 
 Required environment variables: `DATABASE_URL`. AI features also need `OPENROUTER_API_KEY`. Optional: `OPENROUTER_MODEL` (default `openai/gpt-4.1-mini`), `MB_PHASE` (`testing` | `demo`), `MB_RESERVE` (default `20`).
 All of them are read only on the server. Without a key, AI search and review show “unavailable”, and manual filters, charts and calculated summaries still work.
+
+## Where things are
+
+| Path | What it is |
+|---|---|
+| `app/` | Next.js pages and API routes (`app/api/*/route.ts`) |
+| `components/` | Shared UI: `OverviewView`, `BarList`, `Histogram`, `Nav` |
+| `app/globals.css` | All styles and theme colors (light and dark) |
+| `lib/filters.ts` | The shared filter state, URL encoding, price bands, formatting |
+| `lib/queries.ts` | PostgreSQL queries; `lib/local.ts` is the in-browser twin |
+| `lib/builder.ts` | Workspace comparable matching and statistics |
+| `lib/parser.ts`, `lib/reviewer.ts`, `lib/openrouter.ts` | AI search, AI reviewer, OpenRouter client and cost controls |
+| `static/` | Entry point and shims for the browser-only preview |
+| `scripts/` | `seed.ts`, `build-static.mjs`, `evaluate.ts` |
+| `data/sales.json` | The 17,127 sales the app uses |
 
 ## Tests
 
 ```bash
 npm run typecheck   # tsc --noEmit
 npm test            # offline: parser, reviewer, cache, budget guard, URL state (OpenRouter mocked, $0)
-npm run test:db     # acceptance benchmarks through the real query path against PostgreSQL
+npm run test:db     # acceptance benchmarks through the real query path against PostgreSQL (needs .env.local)
 ```
 
 The `test:db` suite checks every benchmark in the brief: 5,364 baseline; 36 two-story sales at exactly $500K and 452 around $500K; the Apex / Knightdale / Raleigh table; Raleigh 84 / $480,000 / 64 below / 2 ties / 2,523 sq ft / 0.14 ac / $189.77; the same records when only the target changes; 95 with a blank lot; 9 at 2,000 sq ft with the small-sample warning.
